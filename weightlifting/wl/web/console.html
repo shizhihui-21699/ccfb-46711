@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>举重编排 · 裁判台 / 教练申报台</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141d36; --panel2:#0f1730; --line:#2a3a63;
+    --fg:#eef3ff; --muted:#93a8d0; --accent:#ffd23f; --ok:#3ddc97;
+    --bad:#ff5d6c; --blue:#38bdf8; --warn:#ff9f43;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:16px}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  select,input,button{font:inherit;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--fg);padding:9px 12px}
+  select{max-width:320px}
+  button{cursor:pointer;font-weight:700;transition:transform .05s,opacity .2s}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .btn-primary{background:linear-gradient(135deg,#2563eb,#38bdf8);border-color:transparent;color:#fff}
+  .btn-gold{background:linear-gradient(135deg,#ffd23f,#ff9f43);border-color:transparent;color:#241a00}
+  .btn-ok{background:var(--ok);border-color:transparent;color:#06281c}
+  .btn-bad{background:var(--bad);border-color:transparent;color:#fff}
+  .btn-warn{background:var(--warn);border-color:transparent;color:#2a1500}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:15px;color:var(--muted);letter-spacing:2px;margin:0 0 12px}
+  .call-name{font-size:30px;font-weight:800}
+  .call-info{color:var(--muted);font-size:14px;margin:6px 0 14px;line-height:1.9}
+  .call-info b{color:var(--fg)}
+  .weight-big{font-size:44px;font-weight:900;color:var(--accent)}
+  .timer{font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;color:var(--blue)}
+  .timer.urgent{color:var(--bad)}
+  .judge-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .judge-row button{flex:1;min-width:120px;padding:14px;font-size:17px}
+  .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .form-row label{color:var(--muted);font-size:13px;width:100%}
+  .form-row select,.form-row input{flex:1;min-width:160px}
+  .hint{font-size:12px;color:var(--muted);line-height:1.7}
+  .msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px;display:none;white-space:pre-wrap}
+  .msg.ok{display:block;background:rgba(61,220,151,.12);border:1px solid var(--ok);color:var(--ok)}
+  .msg.err{display:block;background:rgba(255,93,108,.12);border:1px solid var(--bad);color:#ffd7db}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600}
+  .queue-mini{max-height:260px;overflow:auto}
+  .ev{font-size:12.5px;padding:6px 8px;border-bottom:1px solid rgba(42,58,99,.5);color:#cdd9f5;line-height:1.5}
+  .ev b{color:var(--blue)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.run{background:#b3263a;color:#fff}.pill.done{background:var(--ok);color:#06281c}
+  .pill.created{background:var(--line);color:var(--muted)}
+  code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏋️ 举重赛场 · 裁判台 / 教练申报台</h1>
+  <div class="sub">本页面与大屏、模拟脚本一样，全部通过 HTTP 接口与编排服务交互。</div>
+
+  <div class="bar">
+    <select id="meetSelect" title="选择比赛"></select>
+    <button class="btn-gold" id="btnCreate">创建 8 人示例赛</button>
+    <button class="btn-primary" id="btnStart">开始比赛</button>
+    <span class="pill created" id="statusPill">未选择</span>
+    <a href="/" target="_blank" style="color:var(--blue);font-size:14px">打开大屏 ↗</a>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2>裁判台 · 当前呼叫判定</h2>
+        <div id="callBox"><div class="hint">暂无进行中的呼叫。创建并开始比赛后，这里会显示当前上场运动员。</div></div>
+      </section>
+
+      <section class="card">
+        <h2>教练申报台 · 修改申报重量（只可加重）</h2>
+        <div class="form-row">
+          <label>运动员（显示其当前待试举槽位与申报重量）</label>
+          <select id="athleteSelect"></select>
+        </div>
+        <div class="form-row">
+          <label>新申报重量（整数 kg，必须 ≥ 当前申报；时限内有效）</label>
+          <input id="weightInput" type="number" min="1" max="300" step="1" placeholder="例如 105">
+          <button class="btn-primary" id="btnDeclare">提交申报</button>
+        </div>
+        <div class="hint" id="declHint"></div>
+        <div class="msg" id="declMsg"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>实时上场队列</h2>
+        <div class="queue-mini" id="queueBox"></div>
+      </section>
+      <section class="card">
+        <h2>最近事件</h2>
+        <div id="eventBox"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var meetId = new URLSearchParams(location.search).get("meet");
+  var lastState = null;
+  var $ = function(id){return document.getElementById(id);};
+
+  function api(path, opts){
+    return fetch(path, opts || {}).then(function(r){
+      return r.json().then(function(j){
+        if(!r.ok){ var e=(j&&j.error)||{}; throw new Error(e.message||("HTTP "+r.status)+(e.code?(" ["+e.code+"]"):"")); }
+        return j;
+      });
+    });
+  }
+  function post(path, body){
+    return api(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})});
+  }
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function msg(el, text, ok){ el.textContent=text; el.className="msg "+(ok?"ok":"err"); }
+  function clearMsg(el){ el.className="msg"; el.textContent=""; }
+
+  var SAMPLE_ATHLETES = [
+    {id:"A01", name:"林小强", draw_no:1,  bodyweight_kg:55.2, coach:"陈指导", snatch_open:48,  cj_open:62},
+    {id:"A02", name:"王海涛", draw_no:7,  bodyweight_kg:60.0, coach:"李指导", snatch_open:56,  cj_open:72},
+    {id:"A03", name:"赵一鸣", draw_no:3,  bodyweight_kg:67.5, coach:"周指导", snatch_open:70,  cj_open:88},
+    {id:"A04", name:"刘子昂", draw_no:9,  bodyweight_kg:73.1, coach:"吴指导", snatch_open:78,  cj_open:98},
+    {id:"A05", name:"陈立群", draw_no:2,  bodyweight_kg:81.0, coach:"郑指导", snatch_open:88,  cj_open:110},
+    {id:"A06", name:"黄振华", draw_no:5,  bodyweight_kg:89.3, coach:"孙指导", snatch_open:96,  cj_open:120},
+    {id:"A07", name:"周凯旋", draw_no:8,  bodyweight_kg:96.0, coach:"马指导", snatch_open:102, cj_open:128},
+    {id:"A08", name:"吴建国", draw_no:4,  bodyweight_kg:108.5,coach:"朱指导", snatch_open:110, cj_open:140}
+  ];
+
+  function loadMeets(selectFirst){
+    return api("/api/meets").then(function(j){
+      var sel=$("meetSelect");
+      sel.innerHTML=(j.meets||[]).map(function(m){
+        return '<option value="'+m.meet_id+'">'+esc(m.name)+"（"+m.meet_id+" · "+m.status+"）</option>";
+      }).join("");
+      if(meetId && (j.meets||[]).some(function(m){return m.meet_id===meetId;})) sel.value=meetId;
+      else if(selectFirst && j.meets.length) { meetId=j.meets[0].meet_id; sel.value=meetId; }
+      else if(!meetId && j.meets.length){ meetId=j.meets[0].meet_id; sel.value=meetId; }
+    }).catch(function(e){ msg($("declMsg"),"加载比赛列表失败："+e.message,false); });
+  }
+
+  $("meetSelect").addEventListener("change", function(e){ meetId=e.target.value; refresh(); });
+
+  $("btnCreate").addEventListener("click", function(){
+    clearMsg($("declMsg"));
+    post("/api/meets", {name:"控制台示例赛（8人）",
+      config:{clock_normal_seconds:60, clock_consecutive_seconds:180, declaration_window_seconds:3600},
+      athletes:SAMPLE_ATHLETES}).then(function(j){
+        meetId=j.meet_id;
+        return loadMeets(false).then(refresh);
+      }).catch(function(e){ alert("创建失败："+e.message); });
+  });
+
+  $("btnStart").addEventListener("click", function(){
+    if(!meetId){ alert("请先创建或选择比赛"); return; }
+    post("/api/meets/"+encodeURIComponent(meetId)+"/start", {}).then(refresh)
+      .catch(function(e){ alert("开始失败："+e.message); });
+  });
+
+  $("btnDeclare").addEventListener("click", function(){
+    if(!meetId){ alert("请先选择比赛"); return; }
+    var aid=$("athleteSelect").value;
+    var w=parseInt($("weightInput").value,10);
+    if(!aid){ msg($("declMsg"),"请选择运动员",false); return; }
+    if(!Number.isInteger(w)){ msg($("declMsg"),"请输入整数重量",false); return; }
+    clearMsg($("declMsg"));
+    post("/api/meets/"+encodeURIComponent(meetId)+"/declarations",{athlete_id:aid, weight:w})
+      .then(function(j){
+        msg($("declMsg"), "申报已受理："+j.declaration.athlete_name+" "+j.declaration.lift_label+
+          "第"+j.declaration.attempt_no+"次 = "+j.declaration.weight+"kg，队列已重排。", true);
+        $("weightInput").value="";
+        refresh();
+      })
+      .catch(function(e){ msg($("declMsg"),"申报被拒绝："+e.message,false); });
+  });
+
+  function judge(result){
+    var cur=lastState && lastState.current;
+    if(!cur){ alert("当前没有待判定的呼叫"); return; }
+    if(result==="failure" && !window.confirm("确认判定 "+(cur.athlete_id)+" 本次试举失败？")) return;
+    var body={result:result, referee:"控制台裁判"};
+    post("/api/meets/"+encodeURIComponent(meetId)+"/calls/"+encodeURIComponent(cur.id)+"/judge", body)
+      .then(function(){ refresh(); })
+      .catch(function(e){ alert("判定失败："+e.message); refresh(); });
+  }
+
+  function renderCall(st){
+    var box=$("callBox");
+    var pill=$("statusPill");
+    pill.textContent = st.status==="running"?"● 进行中":st.status==="finished"?"已结束":"待开始";
+    pill.className = "pill "+(st.status==="running"?"run":st.status==="finished"?"done":"created");
+
+    if(!st.current){
+      box.innerHTML = st.status==="finished"
+        ? '<div class="hint">比赛已结束，请到 <a href="/" target="_blank">大屏</a> 查看最终名次。</div>'
+        : '<div class="hint">等待开赛…点击上方“开始比赛”。</div>';
+      return;
+    }
+    var c=st.current, a=st.athletes.filter(function(x){return x.id===c.athlete_id;})[0]||{};
+    var remain = c.deadline_at ? Math.max(0, c.deadline_at-Date.now()/1000) : (c.remaining_seconds||0);
+    box.innerHTML =
+      '<div class="call-name">'+esc(a.name||c.athlete_id)+
+        ' <span style="font-size:15px;color:var(--muted)">抽签 '+c.draw_no+' 号 · '+esc(a.coach||"")+'</span></div>'+
+      '<div class="call-info">呼叫 <b>'+c.id+'</b> · <b>'+c.lift_label+' 第 '+c.attempt_no+' 次</b> · '+
+        '申报重量 <span class="weight-big" style="font-size:30px">'+c.weight+'kg</span><br>'+
+        '计时 allowance：<b>'+c.clock_seconds+' 秒</b>'+
+        (c.consecutive?' <span style="color:var(--warn);font-weight:800">（同一人连续上场，已放宽）</span>':'')+
+        ' · 剩余 <span class="timer'+(remain<=10?' urgent':'')+'" id="consoleTimer">'+Math.ceil(remain)+'s</span></div>'+
+      '<div class="judge-row">'+
+        '<button class="btn-ok" id="btnOk">✔ 判定成功</button>'+
+        '<button class="btn-bad" id="btnBad">✘ 判定失败</button>'+
+        '<button class="btn-warn" id="btnTimeout">⏱ 超时</button>'+
+      '</div>';
+    $("btnOk").addEventListener("click",function(){judge("success");});
+    $("btnBad").addEventListener("click",function(){judge("failure");});
+    $("btnTimeout").addEventListener("click",function(){
+      post("/api/meets/"+encodeURIComponent(meetId)+"/calls/"+encodeURIComponent(c.id)+"/timeout",{})
+        .then(refresh).catch(function(e){alert(e.message);});
+    });
+  }
+
+  function renderAthleteSelect(st){
+    var sel=$("athleteSelect");
+    var curVal=sel.value;
+    var opts=st.athletes.map(function(a){
+      var no=(a.attempts[st.phase]||[]).length+1;
+      var w = no<=3 ? (a.declarations[st.phase][no-1]) : null;
+      var label = a.name+"（"+a.id+" / 抽签"+a.draw_no+"）— "+st.phase_label+"第"+Math.min(no,3)+
+        "次 申报 "+(w==null?"已结束":w+"kg");
+      return '<option value="'+a.id+'">'+esc(label)+'</option>';
+    }).join("");
+    if(sel.innerHTML!==opts){ sel.innerHTML=opts; if(curVal) sel.value=curVal; }
+    var selected = st.athletes.filter(function(a){return a.id===sel.value;})[0];
+    if(selected){
+      var no=(selected.attempts[st.phase]||[]).length+1;
+      var w = no<=3 ? selected.declarations[st.phase][no-1] : null;
+      $("declHint").textContent = "当前目标："+selected.name+" · "+st.phase_label+"第"+Math.min(no,3)+
+        "次 · 现申报 "+(w==null?"—":w+"kg")+"。只能提交 ≥ 该值的重量；提交后队列立即重排。";
+      if(!$("weightInput").value && w!=null) $("weightInput").placeholder = "≥ "+w+" kg";
+    }
+  }
+
+  function renderQueue(st){
+    $("queueBox").innerHTML = (st.order||[]).map(function(e){
+      return '<table style="margin-bottom:4px"><tr><td style="width:34px;color:var(--muted)">'+
+        (e.is_calling?"▶":e.position)+'</td><td><b>'+esc(e.name)+'</b> <span class="hint">'+
+        e.lift_label+'第'+e.attempt_no+'次 · 抽签'+e.draw_no+'</span></td>'+
+        '<td style="text-align:right;color:var(--blue);font-weight:800;font-size:16px">'+e.weight+'kg</td></tr></table>';
+    }).join("") || '<div class="hint">暂无队列</div>';
+  }
+
+  function renderEvents(){
+    if(!meetId) return;
+    api("/api/meets/"+encodeURIComponent(meetId)+"/events?limit=12").then(function(j){
+      $("eventBox").innerHTML=(j.events||[]).slice(-10).reverse().map(function(ev){
+        return '<div class="ev"><b>#'+ev.seq+'</b> '+esc(ev.message)+'</div>';
+      }).join("");
+    }).catch(function(){});
+  }
+
+  function refresh(){
+    if(!meetId){ loadMeets(true); return; }
+    api("/api/meets/"+encodeURIComponent(meetId)+"/state").then(function(j){
+      lastState=j.state;
+      renderCall(lastState);
+      renderAthleteSelect(lastState);
+      renderQueue(lastState);
+    }).catch(function(e){
+      $("callBox").innerHTML='<div class="msg err" style="display:block">状态获取失败：'+esc(e.message)+'</div>';
+    });
+    renderEvents();
+  }
+
+  setInterval(function(){
+    if(lastState && lastState.current && lastState.current.deadline_at){
+      var remain=Math.max(0, lastState.current.deadline_at-Date.now()/1000);
+      var t=$("consoleTimer"); if(t){ t.textContent=Math.ceil(remain)+"s"; t.className="timer"+(remain<=10?" urgent":""); }
+    }
+  },250);
+  setInterval(refresh, 1000);
+  loadMeets(true).then(refresh);
+})();
+</script>
+</body>
+</html>

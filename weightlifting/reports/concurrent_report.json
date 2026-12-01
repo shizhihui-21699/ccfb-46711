@@ -1,0 +1,153 @@
+{
+  "meet_id": "M5137C40B",
+  "base_url": "http://127.0.0.1:8123",
+  "recorder": {
+    "ok_updates": 623,
+    "changed_updates": 603,
+    "reject_codes": {
+      "WEIGHT_DECREASE_FORBIDDEN": 78,
+      "CALL_WEIGHT_LOCKED": 3
+    },
+    "judge_ok": 73,
+    "judge_dup": 1,
+    "poll_count": 42,
+    "monitor_violations": [],
+    "server_errors": [],
+    "transport_errors": []
+  },
+  "failures": [],
+  "final_rankings": [
+    {
+      "rank": 1,
+      "athlete_id": "A07",
+      "name": "胡永刚",
+      "draw_no": 23,
+      "snatch_best": 220,
+      "clean_jerk_best": 220,
+      "total": 440,
+      "total_secured_seq": 758,
+      "tied_with_previous": false
+    },
+    {
+      "rank": 2,
+      "athlete_id": "A09",
+      "name": "林小强",
+      "draw_no": 25,
+      "snatch_best": 220,
+      "clean_jerk_best": 220,
+      "total": 440,
+      "total_secured_seq": 764,
+      "tied_with_previous": true
+    },
+    {
+      "rank": 3,
+      "athlete_id": "A10",
+      "name": "刘子昂",
+      "draw_no": 29,
+      "snatch_best": 220,
+      "clean_jerk_best": 220,
+      "total": 440,
+      "total_secured_seq": 767,
+      "tied_with_previous": true
+    },
+    {
+      "rank": 4,
+      "athlete_id": "A12",
+      "name": "马俊杰",
+      "draw_no": 36,
+      "snatch_best": 220,
+      "clean_jerk_best": 220,
+      "total": 440,
+      "total_secured_seq": 773,
+      "tied_with_previous": true
+    },
+    {
+      "rank": 5,
+      "athlete_id": "A08",
+      "name": "郑天成",
+      "draw_no": 24,
+      "snatch_best": 220,
+      "clean_jerk_best": 220,
+      "total": 440,
+      "total_secured_seq": 785,
+      "tied_with_previous": true
+    },
+    {
+      "rank": 6,
+      "athlete_id": "A11",
+      "name": "朱明轩",
+      "draw_no": 33,
+      "snatch_best": 220,
+      "clean_jerk_best": 220,
+      "total": 440,
+      "total_secured_seq": 794,
+      "tied_with_previous": true
+    },
+    {
+      "rank": 7,
+      "athlete_id": "A06",
+      "name": "陈立群",
+      "draw_no": 19,
+      "snatch_best": 186,
+      "clean_jerk_best": 220,
+      "total": 406,
+      "total_secured_seq": 755,
+      "tied_with_previous": false
+    },
+    {
+      "rank": 8,
+      "athlete_id": "A05",
+      "name": "孙博文",
+      "draw_no": 11,
+      "snatch_best": 220,
+      "clean_jerk_best": 179,
+      "total": 399,
+      "total_secured_seq": 718,
+      "tied_with_previous": false
+    },
+    {
+      "rank": 9,
+      "athlete_id": "A04",
+      "name": "黄振华",
+      "draw_no": 8,
+      "snatch_best": 136,
+      "clean_jerk_best": 220,
+      "total": 356,
+      "total_secured_seq": 752,
+      "tied_with_previous": false
+    },
+    {
+      "rank": 10,
+      "athlete_id": "A02",
+      "name": "高志远",
+      "draw_no": 3,
+      "snatch_best": 220,
+      "clean_jerk_best": 95,
+      "total": 315,
+      "total_secured_seq": 579,
+      "tied_with_previous": false
+    },
+    {
+      "rank": 11,
+      "athlete_id": "A01",
+      "name": "吴建国",
+      "draw_no": 1,
+      "snatch_best": 48,
+      "clean_jerk_best": 62,
+      "total": 110,
+      "total_secured_seq": 461,
+      "tied_with_previous": false
+    },
+    {
+      "rank": 12,
+      "athlete_id": "A03",
+      "name": "何大力",
+      "draw_no": 4,
+      "snatch_best": 87,
+      "clean_jerk_best": null,
+      "total": null,
+      "total_secured_seq": null,
+      "tied_with_previous": false
+    }
+  ]
+}

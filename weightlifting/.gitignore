@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 演示脚本自动拉起的服务日志
+logs/
+
+# 临时文件
+*.tmp
+.DS_Store

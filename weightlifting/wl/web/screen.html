@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>省举重锦标赛 · 现场大屏</title>
+<style>
+  :root{
+    --bg:#070d1a; --bg2:#0d1830; --panel:#122344; --panel2:#0e1c38;
+    --line:#24406e; --fg:#eaf2ff; --muted:#8fabd6;
+    --accent:#ffd23f; --accent2:#38e1ff; --ok:#3ddc97; --bad:#ff5d6c;
+    --warn:#ff9f43; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 700px at 70% -10%, #16305f 0%, var(--bg) 55%) fixed;
+    color:var(--fg);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+    padding:max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    min-height:100vh;
+  }
+  a{color:var(--accent2)}
+  .wrap{max-width:1280px;margin:0 auto}
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ff9f43);
+        display:grid;place-items:center;font-size:24px;box-shadow:0 6px 24px rgba(255,210,63,.25);flex:none}
+  h1{font-size:clamp(18px,2.4vw,28px);margin:0;letter-spacing:2px;white-space:nowrap}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .spacer{flex:1}
+  .meet-pick{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;
+         padding:8px 10px;font-size:14px;max-width:300px}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+         font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+  .badge.phase{color:#06121f;background:linear-gradient(135deg,var(--accent2),#7af0ff);border-color:transparent}
+  .badge.live{color:#fff;background:#b3263a;border-color:transparent;animation:pulse 1.2s infinite}
+  .badge.done{color:#06281c;background:var(--ok);border-color:transparent}
+  @keyframes pulse{50%{opacity:.55}}
+  .clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+
+  .grid{display:grid;grid-template-columns:1.25fr .95fr;gap:14px}
+  @media (max-width:960px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));
+         border:1px solid var(--line);border-radius:var(--radius);padding:16px;
+         box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:0}
+  .card h2{margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600;letter-spacing:2px;
+           display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent2)}
+
+  /* 当前上场 */
+  .call-hero{position:relative;overflow:hidden}
+  .call-empty{text-align:center;color:var(--muted);padding:46px 10px;font-size:16px;line-height:2}
+  .call-top{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .athlete-name{font-size:clamp(30px,5vw,52px);font-weight:800;letter-spacing:3px;line-height:1.1}
+  .athlete-meta{color:var(--muted);font-size:15px;margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;padding:4px 10px}
+  .chip b{color:var(--fg)}
+  .weight-box{margin-left:auto;text-align:center;flex:none}
+  .weight-num{font-size:clamp(52px,9vw,96px);font-weight:900;color:var(--accent);line-height:1;
+              font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(255,210,63,.35)}
+  .weight-unit{font-size:20px;color:var(--muted);font-weight:700}
+  .lift-line{margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .lift-tag{font-size:18px;font-weight:800;padding:8px 18px;border-radius:12px;letter-spacing:4px;
+            background:linear-gradient(135deg,#1d4ed8,#38bdf8);color:#fff}
+  .attempt-tag{font-size:16px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);
+               background:rgba(255,255,255,.05)}
+  .consec-tag{font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;
+              background:rgba(255,159,67,.16);color:var(--warn);border:1px solid rgba(255,159,67,.5)}
+  .timer-wrap{margin-top:18px}
+  .timer-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .timer-val{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+  .timer-val.urgent{color:var(--bad);animation:pulse .6s infinite}
+  .timer-label{color:var(--muted);font-size:13px}
+  .timer-bar{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+  .timer-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ok),var(--accent2));
+              transition:width .25s linear}
+  .timer-fill.urgent{background:linear-gradient(90deg,var(--warn),var(--bad))}
+  .result-flash{margin-top:14px;font-size:18px;font-weight:800;text-align:center;padding:12px;border-radius:12px;display:none}
+  .result-flash.ok{display:block;background:rgba(61,220,151,.15);color:var(--ok);border:1px solid rgba(61,220,151,.5)}
+  .result-flash.bad{display:block;background:rgba(255,93,108,.15);color:var(--bad);border:1px solid rgba(255,93,108,.5)}
+
+  /* 队列 */
+  .queue{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
+  .qrow{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;
+        padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+  .qrow.calling{border-color:var(--accent);background:rgba(255,210,63,.1);box-shadow:0 0 0 1px var(--accent) inset}
+  .qpos{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;
+        background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:14px}
+  .qrow.calling .qpos{background:var(--accent);color:#1a1400;border-color:transparent}
+  .qname{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qmeta{color:var(--muted);font-size:12px;margin-top:2px}
+  .qweight{font-size:22px;font-weight:900;color:var(--accent2);font-variant-numeric:tabular-nums}
+  .qweight small{font-size:12px;color:var(--muted);font-weight:600}
+  .qatt{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:3px 8px;white-space:nowrap}
+  .qrow.flash{animation:flash .9s ease}
+  @keyframes flash{0%{background:rgba(56,225,255,.35)}100%{background:rgba(255,255,255,.03)}}
+
+  /* 排名 */
+  .section{margin-top:14px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
+       color:var(--muted);font-size:14px;font-weight:700;cursor:pointer}
+  .tab.active{background:linear-gradient(135deg,var(--accent2),#7af0ff);color:#06121f;border-color:transparent}
+  .table-scroll{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;min-width:640px;font-size:14px}
+  th,td{padding:10px 12px;text-align:center;white-space:nowrap}
+  th{background:rgba(36,64,110,.55);color:var(--muted);font-weight:700;letter-spacing:1px;font-size:13px}
+  td.name-cell{text-align:left;font-weight:700}
+  tbody tr{border-top:1px solid rgba(36,64,110,.5)}
+  tbody tr:hover{background:rgba(255,255,255,.03)}
+  .rank-medal{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:900}
+  .r1{background:linear-gradient(135deg,#ffe066,#f5b301);color:#3a2a00}
+  .r2{background:linear-gradient(135deg,#e8eef7,#aab7cc);color:#22304a}
+  .r3{background:linear-gradient(135deg,#e8a87c,#b06a3c);color:#2b1608}
+  .rn{color:var(--muted);font-weight:700}
+  .num{font-variant-numeric:tabular-nums;font-weight:700}
+  .dnf{color:var(--bad);font-size:12px}
+  .tie-note{color:var(--warn);font-size:12px}
+
+  /* 事件流 */
+  .events{max-height:230px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .ev{display:flex;gap:10px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.03);
+       border:1px solid rgba(36,64,110,.6);color:#cfe0ff;line-height:1.5}
+  .ev .seq{color:var(--accent2);font-weight:800;flex:none;font-variant-numeric:tabular-nums}
+  .ev.ok{border-color:rgba(61,220,151,.4)}
+  .ev.bad{border-color:rgba(255,93,108,.4)}
+  .ev.decl{border-color:rgba(255,210,63,.35)}
+
+  .footer-note{color:var(--muted);font-size:12px;text-align:center;margin-top:16px;line-height:1.8}
+  .err-banner{display:none;background:rgba(255,93,108,.15);border:1px solid var(--bad);color:#ffd7db;
+              padding:10px 14px;border-radius:12px;margin-bottom:12px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">🏋️</div>
+      <div>
+        <h1 id="meetTitle">省举重锦标赛 · 现场大屏</h1>
+        <div class="sub" id="meetSub">赛场编排服务实时数据</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="meet-pick">
+      <span>比赛</span>
+      <select id="meetSelect"></select>
+    </div>
+    <span class="badge" id="phaseBadge">—</span>
+    <span class="badge" id="statusBadge">—</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </header>
+
+  <div class="err-banner" id="errBanner"></div>
+
+  <div class="grid">
+    <section class="card call-hero">
+      <h2><span class="dot"></span>当前呼叫 · CURRENT CALL</h2>
+      <div id="callArea"><div class="call-empty">等待比赛开始…<br>裁判台判定后将立即呼叫下一位</div></div>
+      <div class="result-flash" id="resultFlash"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="dot" style="background:var(--accent)"></span>上场顺序 · LIVE ORDER</h2>
+      <ul class="queue" id="queueList"><li class="qrow"><div class="qname">暂无队列</div></li></ul>
+    </section>
+  </div>
+
+  <section class="card section">
+    <h2><span class="dot" style="background:var(--ok)"></span>成绩与名次 · RESULTS</h2>
+    <div class="tabs" id="rankTabs">
+      <button class="tab active" data-tab="total">总成绩排名</button>
+      <button class="tab" data-tab="snatch">抓举排名</button>
+      <button class="tab" data-tab="clean_jerk">挺举排名</button>
+    </div>
+    <div class="table-scroll">
+      <table id="rankTable">
+        <thead><tr id="rankHead"></tr></thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+    <div class="footer-note" id="rankRule"></div>
+  </section>
+
+  <section class="card section">
+    <h2><span class="dot" style="background:var(--warn)"></span>编排事件流 · EVENT STREAM</h2>
+    <div class="events" id="eventList"></div>
+  </section>
+
+  <div class="footer-note">
+    排序规则：申报重量 ↑ → 试举次数 ↑ → 抽签号 ↑　|　同分总成绩：先举起者名次靠前<br>
+    数据由编排服务 <code>/api/meets/{id}/state</code> 每秒轮询 · 教练并发改申报即时重排
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var params = new URLSearchParams(location.search);
+  var fixedMeet = params.get("meet");
+  var meetId = fixedMeet || null;
+  var rankTab = "total";
+  var lastQueueSig = "";
+  var lastEventSeq = 0;
+  var prevCallId = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function showError(msg){
+    var b = $("errBanner");
+    if(!msg){ b.style.display="none"; return; }
+    b.textContent = msg; b.style.display = "block";
+  }
+
+  function api(path, opts){
+    return fetch(path, opts || {}).then(function(r){
+      return r.json().then(function(j){
+        if(!r.ok){ var e = (j && j.error) || {}; throw new Error(e.message || ("HTTP "+r.status)); }
+        return j;
+      });
+    });
+  }
+
+  function fmtClock(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec/60), s = sec%60;
+    return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+  }
+  function fmtWall(ts){
+    if(!ts) return "--:--:--";
+    var d = new Date(ts*1000);
+    function p(n){return (n<10?"0":"")+n;}
+    return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+  }
+
+  function loadMeetList(){
+    return api("/api/meets").then(function(j){
+      var sel = $("meetSelect");
+      var meets = j.meets || [];
+      var html = "";
+      meets.forEach(function(m){
+        html += '<option value="'+m.meet_id+'"'+(m.meet_id===meetId?" selected":"")+'>'
+             + m.name + "（" + m.meet_id + "）</option>";
+      });
+      sel.innerHTML = html;
+      if(!meetId && meets.length){
+        var running = meets.filter(function(m){return m.status==="running";})[0];
+        meetId = (running || meets[0]).meet_id;
+        sel.value = meetId;
+      }
+      if(fixedMeet) sel.value = fixedMeet;
+    }).catch(function(e){ showError("无法连接编排服务："+e.message); });
+  }
+
+  $("meetSelect").addEventListener("change", function(e){
+    meetId = e.target.value; lastEventSeq = 0; lastQueueSig=""; prevCallId=null;
+    refresh();
+  });
+  $("rankTabs").addEventListener("click", function(e){
+    var btn = e.target.closest(".tab"); if(!btn) return;
+    rankTab = btn.getAttribute("data-tab");
+    Array.prototype.forEach.call($("rankTabs").children, function(t){
+      t.classList.toggle("active", t===btn);
+    });
+    if(window.__lastState) renderRankings(window.__lastState);
+  });
+
+  function renderHeader(st){
+    $("meetTitle").textContent = st.name + " · 现场大屏";
+    $("meetSub").textContent = "比赛编号 " + st.meet_id + " · 运动员 " + st.athletes.length + " 名";
+    var pb = $("phaseBadge"), sb = $("statusBadge");
+    pb.textContent = (st.phase==="snatch" ? "抓举阶段" : st.phase==="clean_jerk" ? "挺举阶段" : "阶段结束");
+    pb.className = "badge phase";
+    if(st.status==="running"){ sb.textContent="● 比赛进行中"; sb.className="badge live"; }
+    else if(st.status==="finished"){ sb.textContent="比赛结束"; sb.className="badge done"; }
+    else { sb.textContent="待开始"; sb.className="badge"; }
+    $("clock").textContent = fmtWall(st.server_time);
+  }
+
+  function renderCall(st){
+    var cur = st.current;
+    var area = $("callArea"), flash = $("resultFlash");
+    if(!cur){
+      if(st.status==="finished"){
+        area.innerHTML = '<div class="call-empty">🏁 本场比赛已结束<br>最终名次见下方成绩表</div>';
+      } else {
+        area.innerHTML = '<div class="call-empty">等待比赛开始…<br>裁判台判定后将立即呼叫下一位</div>';
+      }
+      flash.className = "result-flash"; flash.textContent="";
+      prevCallId = null;
+      return;
+    }
+    var a = st.athletes.filter(function(x){return x.id===cur.athlete_id;})[0] || {};
+    var remain = cur.remaining_seconds;
+    if(cur.deadline_at){
+      remain = Math.max(0, cur.deadline_at - Date.now()/1000);
+    }
+    var ratio = cur.clock_seconds ? Math.min(1, Math.max(0, remain/cur.clock_seconds)) : 0;
+    var urgent = remain <= 10;
+    var callChanged = prevCallId !== cur.id;
+    prevCallId = cur.id;
+
+    area.innerHTML =
+      '<div class="call-top">' +
+        '<div style="min-width:0">' +
+          '<div class="athlete-name">'+escapeHtml(a.name || cur.athlete_id)+'</div>' +
+          '<div class="athlete-meta">' +
+            '<span class="chip">抽签号 <b>'+cur.draw_no+'</b></span>' +
+            (a.coach ? '<span class="chip">教练 <b>'+escapeHtml(a.coach)+'</b></span>' : '') +
+            (a.bodyweight_kg ? '<span class="chip">体重 <b>'+a.bodyweight_kg+'kg</b></span>' : '') +
+            '<span class="chip">呼叫编号 <b>'+cur.id+'</b></span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="weight-box"><div class="weight-num">'+cur.weight+'<span class="weight-unit"> kg</span></div></div>' +
+      '</div>' +
+      '<div class="lift-line">' +
+        '<span class="lift-tag">'+cur.lift_label+'</span>' +
+        '<span class="attempt-tag">第 '+cur.attempt_no+' 次试举 / 共 3 次</span>' +
+        (cur.consecutive ? '<span class="consec-tag">⏱ 同一人连续上场 · 计时放宽 '+cur.clock_seconds+' 秒</span>'
+                         : '<span class="attempt-tag">试举计时 '+cur.clock_seconds+' 秒</span>') +
+      '</div>' +
+      '<div class="timer-wrap">' +
+        '<div class="timer-row">' +
+          '<span class="timer-label">剩余试举时间（超时按失败判定并自动推进）</span>' +
+          '<span class="timer-val'+(urgent?' urgent':'')+'" id="timerVal">'+fmtClock(remain)+'</span>' +
+        '</div>' +
+        '<div class="timer-bar"><div class="timer-fill'+(urgent?' urgent':'')+'" id="timerFill" style="width:'+(ratio*100).toFixed(1)+'%"></div></div>' +
+      '</div>';
+  }
+
+  // 每 250ms 平滑刷新倒计时（不请求服务端）
+  setInterval(function(){
+    var st = window.__lastState; if(!st || !st.current || !st.current.deadline_at) return;
+    var remain = Math.max(0, st.current.deadline_at - Date.now()/1000);
+    var tv = $("timerVal"), tf = $("timerFill");
+    if(tv){ tv.textContent = fmtClock(remain); tv.className = "timer-val" + (remain<=10?" urgent":""); }
+    if(tf){ tf.style.width = Math.min(100, remain/st.current.clock_seconds*100).toFixed(1)+"%";
+            tf.className = "timer-fill" + (remain<=10?" urgent":""); }
+  }, 250);
+
+  function renderQueue(st){
+    var ul = $("queueList");
+    var order = st.order || [];
+    var sig = order.map(function(e){return e.athlete_id+"@"+e.weight+"#"+e.attempt_no;}).join("|");
+    var changedSet = {};
+    if(lastQueueSig && sig !== lastQueueSig){
+      var oldIds = {};
+      lastQueueSig.split("|").forEach(function(s){ var p=s.split("@"); oldIds[p[0]]=true; });
+      order.forEach(function(e){ if(!oldIds[e.athlete_id]) changedSet[e.athlete_id]=true; });
+    }
+    lastQueueSig = sig;
+    if(!order.length){
+      ul.innerHTML = '<li class="qrow"><div class="qname">'+(st.status==="finished"?"比赛已结束":"暂无候试队列")+'</div></li>';
+      return;
+    }
+    ul.innerHTML = order.map(function(e){
+      return '<li class="qrow'+(e.is_calling?" calling":"")+(changedSet[e.athlete_id]?" flash":"")+'">' +
+        '<div class="qpos">'+(e.is_calling?"▶":e.position)+'</div>' +
+        '<div style="min-width:0"><div class="qname">'+escapeHtml(e.name)+' ' +
+          (e.is_calling?'<span style="color:var(--accent);font-size:12px">呼叫中</span>':'')+'</div>' +
+        '<div class="qmeta">'+e.lift_label+' 第'+e.attempt_no+'次 · 抽签'+e.draw_no+'号'+
+          (e.coach?' · 教练 '+escapeHtml(e.coach):'')+'</div></div>' +
+        '<div class="qweight">'+e.weight+'<small> kg</small></div>' +
+        '<div class="qatt">第'+e.attempt_no+'次</div>' +
+      '</li>';
+    }).join("");
+  }
+
+  function medalClass(rank){ return rank===1?"r1":rank===2?"r2":rank===3?"r3":""; }
+
+  function renderRankings(st){
+    var r = st.rankings || {};
+    var head = $("rankHead"), body = $("rankBody"), rule = $("rankRule");
+    rule.textContent = r.rule || "";
+    if(rankTab==="total"){
+      head.innerHTML = "<th>名次</th><th>抽签</th><th style='text-align:left'>运动员</th>" +
+        "<th>抓举最佳</th><th>挺举最佳</th><th>总成绩</th><th>同分裁定</th>";
+      body.innerHTML = (r.total||[]).map(function(row){
+        var tie = row.tied_with_previous
+          ? '<span class="tie-note">同分 · 先举起者靠前（达成序号 '+row.total_secured_seq+'）</span>'
+          : (row.total==null ? '<span class="dnf">三项未成功</span>' : "—");
+        return "<tr><td><span class='rank-medal "+medalClass(row.rank)+"'>"+row.rank+"</span></td>" +
+          "<td class='num'>"+row.draw_no+"</td>" +
+          "<td class='name-cell'>"+escapeHtml(row.name)+"</td>" +
+          "<td class='num'>"+(row.snatch_best==null?"—":row.snatch_best+"kg")+"</td>" +
+          "<td class='num'>"+(row.clean_jerk_best==null?"—":row.clean_jerk_best+"kg")+"</td>" +
+          "<td class='num' style='color:var(--accent);font-size:17px'>"+(row.total==null?"DNF":row.total+"kg")+"</td>" +
+          "<td>"+tie+"</td></tr>";
+      }).join("");
+    } else {
+      var list = rankTab==="snatch" ? r.snatch : r.clean_jerk;
+      var label = rankTab==="snatch" ? "抓举" : "挺举";
+      head.innerHTML = "<th>名次</th><th>抽签</th><th style='text-align:left'>运动员</th>" +
+        "<th>"+label+"最佳成绩</th><th>率先达成序号</th><th>同分</th>";
+      body.innerHTML = (list||[]).map(function(row){
+        return "<tr><td><span class='rank-medal "+medalClass(row.rank)+"'>"+row.rank+"</span></td>" +
+          "<td class='num'>"+row.draw_no+"</td>" +
+          "<td class='name-cell'>"+escapeHtml(row.name)+"</td>" +
+          "<td class='num' style='color:var(--accent2);font-size:16px'>"+(row.best_weight==null?"<span class='dnf'>无成功</span>":row.best_weight+"kg")+"</td>" +
+          "<td class='num'>"+(row.achieved_seq||"—")+"</td>" +
+          "<td>"+(row.tied_with_previous?"<span class='tie-note'>同重量 · 先举起靠前</span>":"—")+"</td></tr>";
+      }).join("");
+    }
+  }
+
+  function renderEvents(st){
+    var evs = (st.events_placeholder || null);
+    // 事件通过单独接口拿最新 30 条；state 里只有计数，这里用缓存
+    var list = window.__events || [];
+    var box = $("eventList");
+    if(!list.length){ box.innerHTML = '<div class="ev">暂无事件</div>'; return; }
+    box.innerHTML = list.slice(-14).reverse().map(function(ev){
+      var cls = ev.type==="attempt_judged"
+        ? (ev.data && ev.data.result==="success" ? "ok" : "bad")
+        : ev.type==="declaration_updated" ? "decl" : "";
+      return '<div class="ev '+cls+'"><span class="seq">#'+ev.seq+'</span><span>'+escapeHtml(ev.message)+'</span></div>';
+    }).join("");
+  }
+
+  function escapeHtml(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function refreshEvents(){
+    if(!meetId) return;
+    api("/api/meets/"+encodeURIComponent(meetId)+"/events?limit=40").then(function(j){
+      window.__events = j.events || [];
+      if(window.__lastState) renderEvents(window.__lastState);
+    }).catch(function(){});
+  }
+
+  function refresh(){
+    if(!meetId){ loadMeetList(); return; }
+    api("/api/meets/"+encodeURIComponent(meetId)+"/state").then(function(j){
+      showError("");
+      var st = j.state;
+      window.__lastState = st;
+      renderHeader(st);
+      renderCall(st);
+      renderQueue(st);
+      renderRankings(st);
+      renderEvents(st);
+    }).catch(function(e){
+      showError("状态获取失败："+e.message);
+    });
+    refreshEvents();
+  }
+
+  loadMeetList().then(refresh);
+  setInterval(refresh, 1000);
+  setInterval(function(){ $("clock").textContent = fmtWall(Date.now()/1000); }, 1000);
+})();
+</script>
+</body>
+</html>
